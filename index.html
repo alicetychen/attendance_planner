@@ -17,6 +17,9 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <!-- Lightweight Pure-JS QR Code Generator for PC-to-iPhone Instant Sync -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <!-- Firebase SDK (手機 ⇄ 電腦跨裝置即時雙向雲端同步核心) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 
     <style>
         :root {
@@ -1620,7 +1623,7 @@
         }
 
         /* ==========================================
-           iPhone 行事曆連動與自動關鬧鐘捷徑中心 (V2.0.17)
+           iPhone 行事曆連動與自動關鬧鐘捷徑中心 (V2.0.18)
            ========================================== */
         .cal-sync-badge {
             display: inline-flex;
@@ -1797,6 +1800,78 @@
             }
         }
 
+
+        /* ==========================================
+           跨裝置 Firebase 即時雙向雲端同步徽章 (V2.0.18)
+           ========================================== */
+        .cloud-sync-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.73rem;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+            cursor: pointer;
+            user-select: none;
+            transition: var(--transition);
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+            margin-left: 6px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .cloud-sync-pill:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+        .cloud-sync-pill .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #94a3b8;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .cloud-sync-pill.online {
+            background: #ecfdf5;
+            border-color: #86efac;
+            color: #166534;
+        }
+        .cloud-sync-pill.online .dot {
+            background: #16a34a;
+            box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2);
+        }
+        .cloud-sync-pill.uninit {
+            background: #fffbeb;
+            border-color: #fcd34d;
+            color: #b45309;
+            animation: pulseCloudWarn 2s infinite;
+        }
+        .cloud-sync-pill.uninit .dot {
+            background: #f59e0b;
+        }
+        .cloud-sync-pill.syncing {
+            background: #eff6ff;
+            border-color: #93c5fd;
+            color: #1d4ed8;
+        }
+        .cloud-sync-pill.syncing .dot {
+            background: #3b82f6;
+        }
+        @keyframes pulseCloudWarn {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.28); }
+            50% { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.08); }
+        }
+        @media (max-width: 640px) {
+            .cloud-sync-pill {
+                margin-left: 4px;
+                padding: 2px 7px;
+                font-size: 0.68rem;
+            }
+        }
+
     </style>
 </head>
 <body>
@@ -1809,7 +1884,14 @@
                     <i class="fa-solid fa-calendar-check"></i>
                 </div>
                 <div>
-                    <div class="brand-title">假勤管理與行事曆 <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 12px; margin-left: 6px; vertical-align: middle;">V2.0.17</span></div>
+                    <div class="brand-title" style="display: flex; align-items: center; flex-wrap: wrap; gap: 2px;">
+                        <span>假勤管理與行事曆</span>
+                        <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 12px; margin-left: 4px;">V2.0.18</span>
+                        <span class="cloud-sync-pill syncing" id="cloudSyncStatusPill" onclick="openCloudSyncModal()" title="點擊管理手機與電腦跨裝置即時雲端同步">
+                            <span class="dot"></span>
+                            <span id="cloudSyncStatusText">連線雲端中...</span>
+                        </span>
+                    </div>
                 </div>
             </div>
             <div class="nav-actions">
@@ -2696,7 +2778,7 @@
     </div>
 
 
-    <!-- Modal 5: iPhone 行事曆連動 & 自動關鬧鐘捷徑中心 (V2.0.17) -->
+    <!-- Modal 5: iPhone 行事曆連動 & 自動關鬧鐘捷徑中心 (V2.0.18) -->
     <div class="modal-backdrop" id="iosCalendarModal" onmousedown="handleBackdropMouseDown(event)" onclick="handleBackdropClick(event, 'iosCalendarModal')">
         <div class="modal-dialog" style="max-width: 660px;" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
             <div class="modal-header" style="background: linear-gradient(135deg, #2b3a4a, #44596e); color: white;">
@@ -2854,6 +2936,65 @@
                 <button type="button" class="btn btn-primary" id="iosModalNextStepBtn" style="padding: 3px 12px; font-size: 0.76rem;" onclick="switchIosModalTab('shortcut')">
                     下一步：查看 iPhone 自動關鬧鐘捷徑 ➔
                 </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Modal 6: 手機 ⇄ 電腦跨裝置即時雲端同步中心 (V2.0.18) -->
+    <div class="modal-backdrop" id="cloudSyncModal" onmousedown="handleBackdropMouseDown(event)" onclick="handleBackdropClick(event, 'cloudSyncModal')">
+        <div class="modal-dialog" style="max-width: 520px;" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
+            <div class="modal-header" style="background: linear-gradient(135deg, #1f5c3e, #337a57); color: white;">
+                <div class="modal-title" style="color: white; font-weight: 800; font-size: 0.92rem;">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> 手機 ⇄ 電腦跨裝置即時雲端同步
+                </div>
+                <button type="button" class="modal-close-btn" style="color: white; background: rgba(255,255,255,0.2); border: none;" onclick="closeCloudSyncModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-body" style="padding: 10px 12px;">
+                <!-- 當前連線狀態與最後更新資訊卡片 -->
+                <div id="cloudModalBannerBox" style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 9px 11px; margin-bottom: 9px;">
+                    <div style="font-size: 0.82rem; font-weight: 800; color: #166534; margin-bottom: 3px;" id="cloudModalBannerTitle">
+                        🟢 雲端雙向即時同步運作中
+                    </div>
+                    <div style="font-size: 0.74rem; color: #15803d; line-height: 1.45;" id="cloudModalBannerDesc">
+                        您在手機或電腦新增、修改、拖曳任何假勤，另一台裝置打開即刻自動同步最新畫面！
+                    </div>
+                    <div style="font-size: 0.71rem; color: #475569; margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(0,0,0,0.1);" id="cloudLastSyncedMeta">
+                        最後雲端紀錄：尚未建立基準資料
+                    </div>
+                </div>
+
+                <!-- 首次啟用或資料不一致時的強制覆蓋按鈕（保護手機最新資料不被舊電腦覆蓋！） -->
+                <div style="background: var(--bg-card-subtle); border: 1px solid var(--border-light); border-radius: 6px; padding: 9px 10px; margin-bottom: 9px;">
+                    <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-main); margin-bottom: 5px;">
+                        <i class="fa-solid fa-mobile-screen-button" style="color: var(--primary);"></i> 資料基準同步操作（解決手機與電腦目前不一致）
+                    </div>
+                    <div style="font-size: 0.72rem; color: var(--text-sub); margin-bottom: 8px; line-height: 1.4;">
+                        💡 <strong>首次啟用請在「擁有最新資料的那台裝置（例如您的手機）」點選下方綠色按鈕</strong>，電腦畫面就會在 1 秒內自動變成跟手機一模一樣！之後兩邊任何修改都會全自動同步。
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                        <button type="button" class="btn btn-primary" style="flex: 1 1 200px; justify-content: center; background: #1f6f4a; border-color: #195c3d; padding: 7px 10px; font-size: 0.79rem; font-weight: 800;" onclick="forcePushLocalToCloud()">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> 📤 以「這台裝置」的資料為準上傳雲端
+                        </button>
+                        <button type="button" class="btn btn-secondary" style="flex: 1 1 160px; justify-content: center; padding: 7px 10px; font-size: 0.76rem; font-weight: 700;" onclick="forcePullFromCloud()">
+                            <i class="fa-solid fa-cloud-arrow-down"></i> 📥 從雲端拉取最新資料
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 專屬同步房間代碼設定 -->
+                <div style="background: white; border: 1px solid var(--border-light); border-radius: 6px; padding: 8px 10px;">
+                    <label class="form-label" style="margin-bottom: 4px;">🔑 專屬雲端同步代碼（手機與電腦保持相同代碼即自動連線）</label>
+                    <div style="display: flex; gap: 6px;">
+                        <input type="text" id="attendanceCloudRoomInput" class="form-control" placeholder="例如：alice-leave-2026" style="flex: 1;">
+                        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem; font-weight: 700; white-space: nowrap;" onclick="saveAttendanceCloudRoom()">切換代碼</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" style="padding: 3px 12px; font-size: 0.76rem;" onclick="closeCloudSyncModal()">關閉</button>
             </div>
         </div>
     </div>
@@ -3055,6 +3196,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             loadFromLocalStorage();
             renderAll();
+            initAttendanceCloudSync();
             checkIncomingIosSyncHash();
 
             document.addEventListener('keydown', (e) => {
@@ -3064,6 +3206,7 @@
                     closeLeaveCalculatorModal();
                     closeExportImageModal();
                     closeIosCalendarModal();
+                    closeCloudSyncModal();
                 }
             });
         });
@@ -3128,10 +3271,10 @@
                 const s = (a.startDate || '').localeCompare(b.startDate || '');
                 return s !== 0 ? s : (a.endDate || '').localeCompare(b.endDate || '');
             });
-            saveToLocalStorage();
+            saveToLocalStorage(true); // 初始載入僅整理本機，不覆蓋雲端！
         }
 
-function saveToLocalStorage() {
+        function saveToLocalStorage(skipCloudPush = false) {
             if (appState.leavePlans && Array.isArray(appState.leavePlans)) {
                 appState.leavePlans.sort((a, b) => {
                     const s = (a.startDate || '').localeCompare(b.startDate || '');
@@ -3139,6 +3282,10 @@ function saveToLocalStorage() {
                 });
             }
             localStorage.setItem('work_life_planner_multi_plans_v7_state', JSON.stringify(appState));
+            if (!skipCloudPush && typeof schedulePushToCloud === 'function') {
+                // 使用者主動儲存變更時，自動同步推送至 Firebase 雲端！
+                schedulePushToCloud(true);
+            }
         }
 
                 function resetToPreset(userTriggered = true) {
@@ -3167,7 +3314,7 @@ function saveToLocalStorage() {
             };
             appState.leavePlans = JSON.parse(JSON.stringify(PRESET_LEAVE_DATA));
 
-            saveToLocalStorage();
+            saveToLocalStorage(!userTriggered); // 只有使用者親手點「重置預設」時才同步至雲端
             renderAll();
 
             if (userTriggered) {
@@ -5704,7 +5851,7 @@ function toggleDateSort() {
 
 
         // ==========================================
-        // iPhone 行事曆連動 & 休假自動關鬧鐘捷徑中心核心引擎 (V2.0.17)
+        // iPhone 行事曆連動 & 休假自動關鬧鐘捷徑中心核心引擎 (V2.0.18)
         // ==========================================
         // 本次彈窗中勾選準備匯出 .ics 的假勤 ID 集合（預設智慧過濾已匯出過的項目，避免重複！）
         let modalExportSelectedIds = new Set();
@@ -5935,7 +6082,7 @@ function toggleDateSort() {
             if (elHol) elHol.checked = !!cfg.includeNationalHolidays;
 
             renderIosSyncPlanList();
-            renderShortcutBlueprint();
+            renderShortcutBlueprint(true);
             switchIosModalTab(defaultTab);
 
             const modal = document.getElementById('iosCalendarModal');
@@ -6117,7 +6264,7 @@ function toggleDateSort() {
             const lines = [
                 'BEGIN:VCALENDAR',
                 'VERSION:2.0',
-                'PRODID:-//Alice Attendance Planner//iOS Alarm Sync V2.0.17//TW',
+                'PRODID:-//Alice Attendance Planner//iOS Alarm Sync V2.0.18//TW',
                 'CALSCALE:GREGORIAN',
                 'METHOD:PUBLISH',
                 'X-WR-CALNAME:個人休假排程 (連動鬧鐘)',
@@ -6499,7 +6646,7 @@ function toggleDateSort() {
         }
 
         // 渲染 iPhone 捷徑積木視覺化藍圖與產生文字手冊
-        function renderShortcutBlueprint() {
+        function renderShortcutBlueprint(silentInit = false) {
             const cfg = getIosSyncConfig();
             const labelInput = document.getElementById('shortcutAlarmLabelInput');
             const modeSelect = document.getElementById('shortcutModeSelect');
@@ -6508,7 +6655,7 @@ function toggleDateSort() {
 
             cfg.alarmLabel = alarmLabel;
             cfg.shortcutMode = mode;
-            saveToLocalStorage();
+            saveToLocalStorage(!!silentInit);
 
             const hintEl = document.getElementById('hintAlarmLabelText');
             if (hintEl) hintEl.innerText = alarmLabel;
@@ -6724,6 +6871,294 @@ function toggleDateSort() {
         window.copyHolidayKeyword = copyHolidayKeyword;
         window.copyShortcutGuideText = copyShortcutGuideText;
         window.downloadShortcutGuideFile = downloadShortcutGuideFile;
+
+
+        // ==========================================
+        // 手機 ⇄ 電腦跨裝置 Firebase Firestore 即時雙向同步引擎 (V2.0.18)
+        // ==========================================
+        const ATTENDANCE_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBqKgK7zKjy4-t7dPeOFYp8jwmMMRXO95g",
+            authDomain: "travel-plan-7f507.firebaseapp.com",
+            projectId: "travel-plan-7f507",
+            storageBucket: "travel-plan-7f507.firebasestorage.app",
+            messagingSenderId: "940410528659",
+            appId: "1:940410528659:web:d210557f29b0f180fb3e66"
+        };
+
+        const ATTENDANCE_ROOM_STORAGE_KEY = 'work_life_planner_cloud_room_v1';
+        const DEFAULT_ATTENDANCE_ROOM = 'alice-leave-sync';
+
+        let attFirestoreDb = null;
+        let attCloudUnsubscribe = null;
+        let isApplyingCloudSnapshot = false;
+        let cloudDocExists = false; // 保護機制：在雲端尚未建立第一份基準前，不靜默上傳舊裝置資料，避免電腦舊資料覆蓋手機新資料！
+        let cloudPushTimer = null;
+        let lastAppliedCloudMs = 0;
+
+        function getDeviceLabel() {
+            const ua = navigator.userAgent || '';
+            if (/iPhone|iPad|iPod/i.test(ua)) return '📱 iPhone';
+            if (/Android/i.test(ua)) return '📱 手機';
+            return '💻 電腦';
+        }
+
+        function getAttendanceCloudRoom() {
+            const params = new URLSearchParams(window.location.search);
+            const qRoom = params.get('room');
+            if (qRoom && qRoom.trim()) {
+                localStorage.setItem(ATTENDANCE_ROOM_STORAGE_KEY, qRoom.trim());
+                return qRoom.trim();
+            }
+            const saved = localStorage.getItem(ATTENDANCE_ROOM_STORAGE_KEY);
+            return (saved && saved.trim()) ? saved.trim() : DEFAULT_ATTENDANCE_ROOM;
+        }
+
+        function getAttendanceDocId(roomCode) {
+            return 'attendance-' + String(roomCode || DEFAULT_ATTENDANCE_ROOM).trim();
+        }
+
+        function updateCloudStatusUI(state, text, metaText) {
+            const pill = document.getElementById('cloudSyncStatusPill');
+            const txtEl = document.getElementById('cloudSyncStatusText');
+            const bannerBox = document.getElementById('cloudModalBannerBox');
+            const bannerTitle = document.getElementById('cloudModalBannerTitle');
+            const bannerDesc = document.getElementById('cloudModalBannerDesc');
+            const metaEl = document.getElementById('cloudLastSyncedMeta');
+
+            if (pill) {
+                pill.classList.remove('online', 'uninit', 'syncing');
+                if (state === 'online') pill.classList.add('online');
+                else if (state === 'uninit') pill.classList.add('uninit');
+                else if (state === 'syncing') pill.classList.add('syncing');
+            }
+            if (txtEl) txtEl.innerText = text;
+            if (metaEl && metaText) metaEl.innerText = metaText;
+
+            if (bannerBox && bannerTitle && bannerDesc) {
+                if (state === 'uninit') {
+                    bannerBox.style.background = '#fffbeb';
+                    bannerBox.style.borderColor = '#fcd34d';
+                    bannerTitle.style.color = '#b45309';
+                    bannerTitle.innerText = '🟠 雲端尚未建立初始基準（防誤蓋保護中）';
+                    bannerDesc.style.color = '#92400e';
+                    bannerDesc.innerText = '為保護您手機上的最新資料不被舊電腦覆蓋，請在「資料最新的那台裝置（您的手機）」點選下方綠色按鈕完成首次上傳！';
+                } else if (state === 'online') {
+                    bannerBox.style.background = '#f0fdf4';
+                    bannerBox.style.borderColor = '#86efac';
+                    bannerTitle.style.color = '#166534';
+                    bannerTitle.innerText = '🟢 手機 ⇄ 電腦雲端即時同步已連線';
+                    bannerDesc.style.color = '#15803d';
+                    bannerDesc.innerText = '雙向同步已全面啟動！任一裝置新增、編輯、勾選或拖曳假勤，另一台裝置皆即時同步更新。';
+                } else {
+                    bannerBox.style.background = '#f8fafc';
+                    bannerBox.style.borderColor = '#cbd5e1';
+                    bannerTitle.style.color = '#334155';
+                    bannerTitle.innerText = '☁️ ' + text;
+                    bannerDesc.style.color = '#64748b';
+                    bannerDesc.innerText = '目前使用本機儲存模式，網路恢復後將自動重連雲端。';
+                }
+            }
+        }
+
+        function initAttendanceCloudSync() {
+            const roomCode = getAttendanceCloudRoom();
+            const roomInput = document.getElementById('attendanceCloudRoomInput');
+            if (roomInput) roomInput.value = roomCode;
+
+            if (typeof firebase === 'undefined') {
+                updateCloudStatusUI('offline', '本機模式', '無法載入雲端元件，目前僅儲存於本機');
+                return;
+            }
+
+            try {
+                if (!firebase.apps || firebase.apps.length === 0) {
+                    firebase.initializeApp(ATTENDANCE_FIREBASE_CONFIG);
+                }
+                attFirestoreDb = firebase.firestore();
+                listenAttendanceCloudRoom(roomCode);
+
+                // 當手機或電腦分頁從背景切回前景時，確保與雲端最新資料對齊
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible' && attFirestoreDb && cloudDocExists) {
+                        pullCloudDocOnce(false);
+                    }
+                });
+            } catch (err) {
+                console.error('Firebase 初始化失敗:', err);
+                updateCloudStatusUI('offline', '雲端離線', '連線失敗：' + err.message);
+            }
+        }
+
+        function applyCloudPayloadToLocal(data) {
+            if (!data || !data.attendanceState) return false;
+            const incoming = data.attendanceState;
+            if (!incoming.leavePlans || !Array.isArray(incoming.leavePlans)) return false;
+
+            isApplyingCloudSnapshot = true;
+            try {
+                const keepUnit = appState.unit;
+                appState = incoming;
+                if (!appState.unit) appState.unit = keepUnit || 'days';
+                lastAppliedCloudMs = Number(data.updatedAtMs) || Date.now();
+                saveToLocalStorage(true); // 僅寫入本機 localStorage，不反向推回雲端避免迴圈
+                renderAll();
+                const iosModal = document.getElementById('iosCalendarModal');
+                if (iosModal && iosModal.classList.contains('active')) {
+                    renderIosSyncPlanList();
+                }
+            } finally {
+                isApplyingCloudSnapshot = false;
+            }
+            return true;
+        }
+
+        function listenAttendanceCloudRoom(roomCode) {
+            if (!attFirestoreDb) return;
+            if (attCloudUnsubscribe) {
+                attCloudUnsubscribe();
+                attCloudUnsubscribe = null;
+            }
+
+            updateCloudStatusUI('syncing', '雲端連線中...', '正在檢查雲端最新假勤紀錄...');
+            const docRef = attFirestoreDb.collection('travel_planners').doc(getAttendanceDocId(roomCode));
+
+            attCloudUnsubscribe = docRef.onSnapshot(doc => {
+                if (doc.exists) {
+                    cloudDocExists = true;
+                    const data = doc.data() || {};
+                    const timeLabel = data.updatedTimeStr || '剛剛';
+                    const devLabel = data.updatedDevice || '其他裝置';
+
+                    // 若是本機剛寫出去的 pending echo，僅更新狀態燈不重複重繪
+                    if (!doc.metadata.hasPendingWrites) {
+                        const incomingMs = Number(data.updatedAtMs) || 0;
+                        if (incomingMs === 0 || incomingMs >= lastAppliedCloudMs) {
+                            applyCloudPayloadToLocal(data);
+                        }
+                    }
+                    updateCloudStatusUI('online', '雲端已同步', `最後同步：${timeLabel}（來源：${devLabel} • 代碼：${roomCode}）`);
+                } else {
+                    // 雲端尚未建立第一份資料：啟動防誤蓋保護，請使用者在「有最新資料的手機」按一下上傳（或在任一裝置編輯一筆即自動建立）！
+                    cloudDocExists = false;
+                    updateCloudStatusUI('uninit', '點此啟用手機同步', `雲端代碼「${roomCode}」尚無資料 — 請在資料最新的手機點此上傳！`);
+                }
+            }, err => {
+                console.warn('Firestore 監聽中斷:', err);
+                updateCloudStatusUI('offline', '本機離線模式', '雲端連線暫時中斷：' + (err.message || ''));
+            });
+        }
+
+        function schedulePushToCloud(forceInit = false) {
+            if (!attFirestoreDb || isApplyingCloudSnapshot) return;
+            // 若雲端尚未初始化且非使用者主動儲存/強制上傳，不靜默推送，100% 保護手機端最新資料！
+            if (!cloudDocExists && !forceInit) return;
+
+            clearTimeout(cloudPushTimer);
+            cloudPushTimer = setTimeout(() => {
+                executePushToCloud();
+            }, 350);
+        }
+
+        function executePushToCloud(showSuccessAlert = false) {
+            if (!attFirestoreDb) {
+                if (showSuccessAlert) showToast('error', '雲端尚未連線', '請檢查網路連線後重試！');
+                return;
+            }
+
+            const roomCode = getAttendanceCloudRoom();
+            const docRef = attFirestoreDb.collection('travel_planners').doc(getAttendanceDocId(roomCode));
+            const now = new Date();
+            const nowMs = now.getTime();
+            const timeStr = `${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+            const devLabel = getDeviceLabel();
+
+            lastAppliedCloudMs = nowMs;
+            const cleanState = JSON.parse(JSON.stringify(appState));
+
+            updateCloudStatusUI('syncing', '同步上傳中...', '正在將最新假勤同步至雲端...');
+
+            docRef.set({
+                attendanceState: cleanState,
+                updatedAtMs: nowMs,
+                updatedTimeStr: timeStr,
+                updatedDevice: devLabel,
+                updatedServerAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true }).then(() => {
+                cloudDocExists = true;
+                updateCloudStatusUI('online', '雲端已同步', `最後同步：${timeStr}（來源：${devLabel} • 代碼：${roomCode}）`);
+                if (showSuccessAlert) {
+                    showToast('success', '☁️ 已成功上傳至雲端！', '現在打開您的電腦或另一台裝置，畫面就會自動同步成這份最新資料了！', 2800);
+                }
+            }).catch(err => {
+                console.error('推送雲端失敗:', err);
+                updateCloudStatusUI('offline', '同步失敗', '上傳錯誤：' + err.message);
+                if (showSuccessAlert) {
+                    showToast('error', '上傳雲端失敗', err.message);
+                }
+            });
+        }
+
+        function forcePushLocalToCloud() {
+            executePushToCloud(true);
+        }
+
+        function pullCloudDocOnce(showFeedback = true) {
+            if (!attFirestoreDb) return;
+            const roomCode = getAttendanceCloudRoom();
+            const docRef = attFirestoreDb.collection('travel_planners').doc(getAttendanceDocId(roomCode));
+            docRef.get().then(doc => {
+                if (doc.exists) {
+                    cloudDocExists = true;
+                    const data = doc.data() || {};
+                    applyCloudPayloadToLocal(data);
+                    const timeLabel = data.updatedTimeStr || '剛剛';
+                    const devLabel = data.updatedDevice || '雲端';
+                    updateCloudStatusUI('online', '雲端已同步', `最後同步：${timeLabel}（來源：${devLabel} • 代碼：${roomCode}）`);
+                    if (showFeedback) {
+                        showToast('success', '📥 已從雲端同步最新資料！', `成功載入由 ${devLabel} 於 ${timeLabel} 更新的假勤紀錄。`, 2400);
+                    }
+                } else if (showFeedback) {
+                    showToast('warning', '雲端尚無資料', '請先在擁有最新資料的手機上點擊「以這台裝置的資料為準上傳雲端」！', 3000);
+                }
+            }).catch(err => {
+                if (showFeedback) showToast('error', '讀取雲端失敗', err.message);
+            });
+        }
+
+        function forcePullFromCloud() {
+            pullCloudDocOnce(true);
+        }
+
+        function openCloudSyncModal() {
+            const roomInput = document.getElementById('attendanceCloudRoomInput');
+            if (roomInput) roomInput.value = getAttendanceCloudRoom();
+            const modal = document.getElementById('cloudSyncModal');
+            if (modal) modal.classList.add('active');
+        }
+
+        function closeCloudSyncModal() {
+            const modal = document.getElementById('cloudSyncModal');
+            if (modal) modal.classList.remove('active');
+        }
+
+        function saveAttendanceCloudRoom() {
+            const input = document.getElementById('attendanceCloudRoomInput');
+            const val = (input?.value || '').trim();
+            if (!val) {
+                showToast('warning', '請輸入有效的同步代碼', '');
+                return;
+            }
+            localStorage.setItem(ATTENDANCE_ROOM_STORAGE_KEY, val);
+            lastAppliedCloudMs = 0;
+            listenAttendanceCloudRoom(val);
+            showToast('success', `已切換至同步代碼：${val}`, '手機與電腦輸入相同代碼即可即時雙向同步！', 2400);
+        }
+
+        window.openCloudSyncModal = openCloudSyncModal;
+        window.closeCloudSyncModal = closeCloudSyncModal;
+        window.forcePushLocalToCloud = forcePushLocalToCloud;
+        window.forcePullFromCloud = forcePullFromCloud;
+        window.saveAttendanceCloudRoom = saveAttendanceCloudRoom;
     </script>
 </body>
 </html>
