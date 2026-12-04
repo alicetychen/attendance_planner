@@ -708,6 +708,52 @@
             background: #faf6f4;
         }
 
+        /* 「今天」專屬醒目顏色標註（暖陽淡金底 + 琥珀金邊框 + 實心日期徽章，維持嚴格固定格高） */
+        .calendar-cell.is-today {
+            background: linear-gradient(180deg, #fff7db 0%, #fffdf2 100%) !important;
+            border: 1.8px solid #d9822b !important;
+            box-shadow: inset 0 0 0 1px rgba(217, 130, 43, 0.12), 0 2px 6px rgba(217, 130, 43, 0.16);
+        }
+
+        .today-num-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 19px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #d9822b;
+            color: #ffffff !important;
+            font-weight: 900;
+            font-size: 0.74rem;
+            line-height: 1;
+            box-shadow: 0 1px 2px rgba(217, 130, 43, 0.3);
+        }
+
+        .today-label-tag {
+            font-size: 0.62rem;
+            font-weight: 800;
+            color: #b45309;
+            background: #fde68a;
+            padding: 1px 5px;
+            border-radius: 999px;
+            line-height: 1.15;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 480px) {
+            .today-label-tag {
+                display: none; /* 手機窄螢幕保留整格暖金底色、外框與實心圓形數字，避免擠壓 */
+            }
+            .today-num-pill {
+                min-width: 16px;
+                height: 16px;
+                padding: 0 4px;
+                font-size: 0.68rem;
+            }
+        }
+
         .calendar-date-num {
             font-size: 0.76rem;
             font-weight: 800;
@@ -1623,7 +1669,7 @@
         }
 
         /* ==========================================
-           iPhone 行事曆連動與自動關鬧鐘捷徑中心 (V2.0.18)
+           iPhone 行事曆連動與自動關鬧鐘捷徑中心 (V2.0.19)
            ========================================== */
         .cal-sync-badge {
             display: inline-flex;
@@ -1802,7 +1848,7 @@
 
 
         /* ==========================================
-           跨裝置 Firebase 即時雙向雲端同步徽章 (V2.0.18)
+           跨裝置 Firebase 即時雙向雲端同步徽章 (V2.0.19)
            ========================================== */
         .cloud-sync-pill {
             display: inline-flex;
@@ -1886,7 +1932,7 @@
                 <div>
                     <div class="brand-title" style="display: flex; align-items: center; flex-wrap: wrap; gap: 2px;">
                         <span>假勤管理與行事曆</span>
-                        <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 12px; margin-left: 4px;">V2.0.18</span>
+                        <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 12px; margin-left: 4px;">V2.0.19</span>
                         <span class="cloud-sync-pill syncing" id="cloudSyncStatusPill" onclick="openCloudSyncModal()" title="點擊管理手機與電腦跨裝置即時雲端同步">
                             <span class="dot"></span>
                             <span id="cloudSyncStatusText">連線雲端中...</span>
@@ -2778,7 +2824,7 @@
     </div>
 
 
-    <!-- Modal 5: iPhone 行事曆連動 & 自動關鬧鐘捷徑中心 (V2.0.18) -->
+    <!-- Modal 5: iPhone 行事曆連動 & 自動關鬧鐘捷徑中心 (V2.0.19) -->
     <div class="modal-backdrop" id="iosCalendarModal" onmousedown="handleBackdropMouseDown(event)" onclick="handleBackdropClick(event, 'iosCalendarModal')">
         <div class="modal-dialog" style="max-width: 660px;" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
             <div class="modal-header" style="background: linear-gradient(135deg, #2b3a4a, #44596e); color: white;">
@@ -2941,7 +2987,7 @@
     </div>
 
 
-    <!-- Modal 6: 手機 ⇄ 電腦跨裝置即時雲端同步中心 (V2.0.18) -->
+    <!-- Modal 6: 手機 ⇄ 電腦跨裝置即時雲端同步中心 (V2.0.19) -->
     <div class="modal-backdrop" id="cloudSyncModal" onmousedown="handleBackdropMouseDown(event)" onclick="handleBackdropClick(event, 'cloudSyncModal')">
         <div class="modal-dialog" style="max-width: 520px;" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
             <div class="modal-header" style="background: linear-gradient(135deg, #1f5c3e, #337a57); color: white;">
@@ -4275,6 +4321,9 @@ function toggleDateSort() {
             NATIONAL_HOLIDAYS_2026.forEach(h => { holidayMap[h.date] = h.name; });
             NATIONAL_HOLIDAYS_2027.forEach(h => { holidayMap[h.date] = h.name; });
 
+            const __todayNow = new Date();
+            const todayISO = `${__todayNow.getFullYear()}-${String(__todayNow.getMonth() + 1).padStart(2, '0')}-${String(__todayNow.getDate()).padStart(2, '0')}`;
+
             for (let i = 0; i < startDayOfWeek; i++) {
                 const cell = document.createElement('div');
                 cell.className = 'calendar-cell other-month';
@@ -4299,8 +4348,13 @@ function toggleDateSort() {
                 const curDate = new Date(year, month, day);
                 const dayOfWeek = curDate.getDay();
                 const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+                const isToday = (dateISO === todayISO);
 
                 if (isWeekend) cell.classList.add('is-weekend');
+                if (isToday) {
+                    cell.classList.add('is-today');
+                    cell.title = `今天 (${dateISO})`;
+                }
 
                 // 找出當天所有假日與休假
                 const holidayName = holidayMap[dateISO] || null;
@@ -4314,11 +4368,14 @@ function toggleDateSort() {
                 const totalEvents = (holidayName ? 1 : 0) + dayPlans.length;
 
                 let dateHeaderHTML = `<div class="calendar-date-num">`;
-                dateHeaderHTML += `<span>${day}`;
-                if (isWeekend) dateHeaderHTML += ` <small style="font-size:0.62rem; color: var(--rose); font-weight:700;">${dayOfWeek===0?'日':'六'}</small>`;
+                dateHeaderHTML += `<span style="display: inline-flex; align-items: center; gap: 3px;">`;
+                dateHeaderHTML += isToday ? `<span class="today-num-pill">${day}</span>` : `${day}`;
+                if (isWeekend) dateHeaderHTML += `<small style="font-size:0.62rem; color: var(--rose); font-weight:700;">${dayOfWeek===0?'日':'六'}</small>`;
                 dateHeaderHTML += `</span>`;
                 if (totalEvents > 1) {
                     dateHeaderHTML += `<span class="more-events-badge" title="此日共有 ${totalEvents} 項假勤/節日，滑鼠移入查看完整明細">+${totalEvents - 1}</span>`;
+                } else if (isToday) {
+                    dateHeaderHTML += `<span class="today-label-tag">今日</span>`;
                 }
                 dateHeaderHTML += `</div>`;
 
@@ -5851,7 +5908,7 @@ function toggleDateSort() {
 
 
         // ==========================================
-        // iPhone 行事曆連動 & 休假自動關鬧鐘捷徑中心核心引擎 (V2.0.18)
+        // iPhone 行事曆連動 & 休假自動關鬧鐘捷徑中心核心引擎 (V2.0.19)
         // ==========================================
         // 本次彈窗中勾選準備匯出 .ics 的假勤 ID 集合（預設智慧過濾已匯出過的項目，避免重複！）
         let modalExportSelectedIds = new Set();
@@ -6264,7 +6321,7 @@ function toggleDateSort() {
             const lines = [
                 'BEGIN:VCALENDAR',
                 'VERSION:2.0',
-                'PRODID:-//Alice Attendance Planner//iOS Alarm Sync V2.0.18//TW',
+                'PRODID:-//Alice Attendance Planner//iOS Alarm Sync V2.0.19//TW',
                 'CALSCALE:GREGORIAN',
                 'METHOD:PUBLISH',
                 'X-WR-CALNAME:個人休假排程 (連動鬧鐘)',
@@ -6874,7 +6931,7 @@ function toggleDateSort() {
 
 
         // ==========================================
-        // 手機 ⇄ 電腦跨裝置 Firebase Firestore 即時雙向同步引擎 (V2.0.18)
+        // 手機 ⇄ 電腦跨裝置 Firebase Firestore 即時雙向同步引擎 (V2.0.19)
         // ==========================================
         const ATTENDANCE_FIREBASE_CONFIG = {
             apiKey: "AIzaSyBqKgK7zKjy4-t7dPeOFYp8jwmMMRXO95g",
