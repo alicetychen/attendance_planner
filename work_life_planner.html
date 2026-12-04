@@ -807,24 +807,25 @@
             cursor: pointer;
         }
 
-        /* 日曆懸浮詳情卡片 (Hover 顯示完整假勤與假日資訊) */
+        /* 日曆懸浮詳情卡片 (第 ② 款：柔和石板藍毛玻璃 #465564 + 柔光圓角膠囊，消除突兀白塊) */
         .calendar-tooltip {
             position: fixed;
             z-index: 999999;
-            background: rgba(30, 41, 59, 0.96);
+            background: rgba(70, 85, 100, 0.95);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             color: #ffffff;
-            padding: 8px 12px;
-            border-radius: 6px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
             font-size: 0.76rem;
-            line-height: 1.4;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            line-height: 1.45;
+            box-shadow: 0 8px 20px -4px rgba(43, 48, 54, 0.30);
             pointer-events: none;
             opacity: 0;
             transform: translateY(4px);
             transition: opacity 0.12s ease, transform 0.12s ease;
-            max-width: 290px;
+            max-width: 295px;
         }
 
         .calendar-tooltip.active {
@@ -834,20 +835,44 @@
 
         .calendar-tooltip-header {
             font-weight: 800;
-            font-size: 0.8rem;
-            color: #93c5fd;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-            padding-bottom: 4px;
-            margin-bottom: 5px;
+            font-size: 0.79rem;
+            color: #bfdbfe;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+            padding-bottom: 5px;
+            margin-bottom: 7px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
+        }
+
+        .calendar-tooltip-tag {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 1px 6px;
+            border-radius: 6px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .calendar-tooltip-tag.holiday-pill {
+            background: rgba(255, 255, 255, 0.16);
+            color: #d1fae5;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
         }
 
         .calendar-tooltip-item {
-            margin-top: 4px;
-            padding-top: 4px;
-            border-top: 1px dashed rgba(255, 255, 255, 0.12);
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.18);
         }
 
         .calendar-tooltip-item:first-of-type {
@@ -1669,7 +1694,7 @@
         }
 
         /* ==========================================
-           iPhone 行事曆連動與自動關鬧鐘捷徑中心 (V2.1.0)
+           iPhone 行事曆連動與自動關鬧鐘捷徑中心 (V2.1.1)
            ========================================== */
         .cal-sync-badge {
             display: inline-flex;
@@ -1848,7 +1873,7 @@
 
 
         /* ==========================================
-           跨裝置 Firebase 即時雙向雲端同步徽章 (V2.1.0)
+           跨裝置 Firebase 即時雙向雲端同步徽章 (V2.1.1)
            ========================================== */
         .cloud-sync-pill {
             display: inline-flex;
@@ -1932,7 +1957,7 @@
                 <div>
                     <div class="brand-title" style="display: flex; align-items: center; flex-wrap: wrap; gap: 2px;">
                         <span>假勤管理與行事曆</span>
-                        <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 12px; margin-left: 4px;">V2.1.0</span>
+                        <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 12px; margin-left: 4px;">V2.1.1</span>
                         <span class="cloud-sync-pill syncing" id="cloudSyncStatusPill" onclick="openCloudSyncModal()" title="點擊管理手機與電腦跨裝置即時雲端同步">
                             <span class="dot"></span>
                             <span id="cloudSyncStatusText">連線雲端中...</span>
@@ -2824,7 +2849,7 @@
     </div>
 
 
-    <!-- Modal 5: iPhone 行事曆連動 & 自動關鬧鐘捷徑中心 (V2.1.0) -->
+    <!-- Modal 5: iPhone 行事曆連動 & 自動關鬧鐘捷徑中心 (V2.1.1) -->
     <div class="modal-backdrop" id="iosCalendarModal" onmousedown="handleBackdropMouseDown(event)" onclick="handleBackdropClick(event, 'iosCalendarModal')">
         <div class="modal-dialog" style="max-width: 660px;" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
             <div class="modal-header" style="background: linear-gradient(135deg, #2b3a4a, #44596e); color: white;">
@@ -2987,7 +3012,7 @@
     </div>
 
 
-    <!-- Modal 6: 手機 ⇄ 電腦跨裝置即時雲端同步中心 (V2.1.0) -->
+    <!-- Modal 6: 手機 ⇄ 電腦跨裝置即時雲端同步中心 (V2.1.1) -->
     <div class="modal-backdrop" id="cloudSyncModal" onmousedown="handleBackdropMouseDown(event)" onclick="handleBackdropClick(event, 'cloudSyncModal')">
         <div class="modal-dialog" style="max-width: 520px;" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
             <div class="modal-header" style="background: linear-gradient(135deg, #1f5c3e, #337a57); color: white;">
@@ -4217,23 +4242,21 @@ function toggleDateSort() {
             let itemsHTML = '';
             if (holidayName) {
                 itemsHTML += `
-                    <div class="calendar-tooltip-item">
-                        <span class="calendar-tooltip-tag" style="background: var(--holiday-bg); color: var(--holiday-text); border: 1px solid var(--holiday-border);">🚩 國定假日</span>
-                        <strong style="color: #fca5a5;">${holidayName}</strong>
+                    <div class="calendar-tooltip-item" style="display: flex; align-items: center; gap: 7px;">
+                        <span class="calendar-tooltip-tag holiday-pill">🚩 國定假日</span>
+                        <strong style="font-size: 0.82rem; color: #ffffff;">${holidayName}</strong>
                     </div>
                 `;
             }
 
-            if (plans && plans.length > 0) {
+            const hasUserPlans = !!(plans && plans.length > 0);
+            if (hasUserPlans) {
                 plans.forEach(plan => {
                     const deduct = getPlanActualDeduction(plan);
-                    let tagBg = 'var(--vacation-bg)';
                     let tagText = '🏖️';
                     if (plan.type === 'wfh') {
-                        tagBg = 'var(--wfh-bg)';
                         tagText = '🏡';
                     } else if (plan.type === 'sick') {
-                        tagBg = 'var(--sick-bg)';
                         tagText = '🏥';
                     }
 
@@ -4242,35 +4265,36 @@ function toggleDateSort() {
 
                     itemsHTML += `
                         <div class="calendar-tooltip-item">
-                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px;">
-                                <span>
-                                    <span class="calendar-tooltip-tag" style="background: ${tagBg}; color: #ffffff;">${tagText}</span>
-                                    <strong style="color: #ffffff;">${plan.title}</strong>
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px;">
+                                <span style="display: inline-flex; align-items: center; gap: 6px;">
+                                    <span class="calendar-tooltip-tag">${tagText}</span>
+                                    <strong style="font-size: 0.82rem; color: #ffffff;">${plan.title}</strong>
                                 </span>
-                                <span style="font-weight: 800; color: #fde047; font-size: 0.74rem;">${deduct.days}天 (${deduct.hours}h)</span>
+                                <span style="font-weight: 800; color: #fef08a; background: rgba(254, 240, 138, 0.16); padding: 1px 7px; border-radius: 999px; font-size: 0.72rem; white-space: nowrap;">${deduct.days}天 (${deduct.hours}h)</span>
                             </div>
-                            <div style="font-size: 0.7rem; color: #cbd5e1;"><i class="fa-regular fa-calendar"></i> ${dateSpan}</div>
-                            ${plan.notes ? `<div style="font-size: 0.69rem; color: #94a3b8;"><i class="fa-solid fa-location-dot"></i> ${plan.notes}</div>` : ''}
+                            <div style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.86);"><i class="fa-regular fa-calendar"></i> ${dateSpan}</div>
+                            ${plan.notes ? `<div style="font-size: 0.70rem; color: rgba(255, 255, 255, 0.74); margin-top: 2px;"><i class="fa-solid fa-location-dot"></i> ${plan.notes}</div>` : ''}
                         </div>
                     `;
                 });
             }
 
-            if (!holidayName && (!plans || plans.length === 0)) {
+            if (!holidayName && !hasUserPlans) {
                 hideCalendarTooltip();
                 return;
             }
 
-            const totalCount = (plans ? plans.length : 0) + (holidayName ? 1 : 0);
+            const rightBadgeText = (!hasUserPlans && holidayName)
+                ? '國定放假'
+                : `${(plans ? plans.length : 0) + (holidayName ? 1 : 0)} 項事件`;
+
             tooltip.innerHTML = `
                 <div class="calendar-tooltip-header">
                     <span><i class="fa-regular fa-calendar-check"></i> ${dateISO} (週${dayOfWeekStr})</span>
-                    <span style="font-size: 0.68rem; color: #94a3b8;">${totalCount} 項事件</span>
+                    <span style="font-size: 0.70rem; color: rgba(255, 255, 255, 0.75); font-weight: 600;">${rightBadgeText}</span>
                 </div>
                 <div>${itemsHTML}</div>
-                <div style="margin-top: 6px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.15); font-size: 0.66rem; color: #94a3b8; text-align: right;">
-                    💡 滑鼠按住可拖曳調整日期、點擊可編輯
-                </div>
+                ${hasUserPlans ? `<div style="margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.18); font-size: 0.68rem; color: rgba(255,255,255,0.72); text-align: right;">💡 按住可拖曳改期、點擊可編輯</div>` : ''}
             `;
 
             tooltip.classList.add('active');
@@ -5918,7 +5942,7 @@ function toggleDateSort() {
 
 
         // ==========================================
-        // iPhone 行事曆連動 & 休假自動關鬧鐘捷徑中心核心引擎 (V2.1.0)
+        // iPhone 行事曆連動 & 休假自動關鬧鐘捷徑中心核心引擎 (V2.1.1)
         // ==========================================
         // 本次彈窗中勾選準備匯出 .ics 的假勤 ID 集合（預設智慧過濾已匯出過的項目，避免重複！）
         let modalExportSelectedIds = new Set();
@@ -6331,7 +6355,7 @@ function toggleDateSort() {
             const lines = [
                 'BEGIN:VCALENDAR',
                 'VERSION:2.0',
-                'PRODID:-//Alice Attendance Planner//iOS Alarm Sync V2.1.0//TW',
+                'PRODID:-//Alice Attendance Planner//iOS Alarm Sync V2.1.1//TW',
                 'CALSCALE:GREGORIAN',
                 'METHOD:PUBLISH',
                 'X-WR-CALNAME:個人休假排程 (連動鬧鐘)',
@@ -6941,7 +6965,7 @@ function toggleDateSort() {
 
 
         // ==========================================
-        // 手機 ⇄ 電腦跨裝置 Firebase Firestore 即時雙向同步引擎 (V2.1.0)
+        // 手機 ⇄ 電腦跨裝置 Firebase Firestore 即時雙向同步引擎 (V2.1.1)
         // ==========================================
         const ATTENDANCE_FIREBASE_CONFIG = {
             apiKey: "AIzaSyBqKgK7zKjy4-t7dPeOFYp8jwmMMRXO95g",
