@@ -833,6 +833,31 @@
             transform: translateY(0);
         }
 
+        .calendar-tooltip-close {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 0.68rem;
+            line-height: 1;
+            margin-left: 5px;
+            flex-shrink: 0;
+        }
+
+        @media (hover: none), (pointer: coarse), (max-width: 768px) {
+            .calendar-tooltip.active {
+                pointer-events: auto;
+                cursor: pointer;
+            }
+            .calendar-tooltip-close {
+                display: inline-flex;
+            }
+        }
+
         .calendar-tooltip-header {
             font-weight: 800;
             font-size: 0.79rem;
@@ -1694,7 +1719,7 @@
         }
 
         /* ==========================================
-           iPhone 行事曆連動與自動關鬧鐘捷徑中心 (V2.1.1)
+           iPhone 行事曆連動與自動關鬧鐘捷徑中心 (V2.1.2)
            ========================================== */
         .cal-sync-badge {
             display: inline-flex;
@@ -1873,7 +1898,7 @@
 
 
         /* ==========================================
-           跨裝置 Firebase 即時雙向雲端同步徽章 (V2.1.1)
+           跨裝置 Firebase 即時雙向雲端同步徽章 (V2.1.2)
            ========================================== */
         .cloud-sync-pill {
             display: inline-flex;
@@ -1957,7 +1982,7 @@
                 <div>
                     <div class="brand-title" style="display: flex; align-items: center; flex-wrap: wrap; gap: 2px;">
                         <span>假勤管理與行事曆</span>
-                        <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 12px; margin-left: 4px;">V2.1.1</span>
+                        <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 12px; margin-left: 4px;">V2.1.2</span>
                         <span class="cloud-sync-pill syncing" id="cloudSyncStatusPill" onclick="openCloudSyncModal()" title="點擊管理手機與電腦跨裝置即時雲端同步">
                             <span class="dot"></span>
                             <span id="cloudSyncStatusText">連線雲端中...</span>
@@ -2849,7 +2874,7 @@
     </div>
 
 
-    <!-- Modal 5: iPhone 行事曆連動 & 自動關鬧鐘捷徑中心 (V2.1.1) -->
+    <!-- Modal 5: iPhone 行事曆連動 & 自動關鬧鐘捷徑中心 (V2.1.2) -->
     <div class="modal-backdrop" id="iosCalendarModal" onmousedown="handleBackdropMouseDown(event)" onclick="handleBackdropClick(event, 'iosCalendarModal')">
         <div class="modal-dialog" style="max-width: 660px;" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
             <div class="modal-header" style="background: linear-gradient(135deg, #2b3a4a, #44596e); color: white;">
@@ -3012,7 +3037,7 @@
     </div>
 
 
-    <!-- Modal 6: 手機 ⇄ 電腦跨裝置即時雲端同步中心 (V2.1.1) -->
+    <!-- Modal 6: 手機 ⇄ 電腦跨裝置即時雲端同步中心 (V2.1.2) -->
     <div class="modal-backdrop" id="cloudSyncModal" onmousedown="handleBackdropMouseDown(event)" onclick="handleBackdropClick(event, 'cloudSyncModal')">
         <div class="modal-dialog" style="max-width: 520px;" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
             <div class="modal-header" style="background: linear-gradient(135deg, #1f5c3e, #337a57); color: white;">
@@ -4223,14 +4248,75 @@ function toggleDateSort() {
         }
 
         // ==========================================
-        // 日曆懸浮詳情卡片 (Hover Tooltip / Popover)
+        // 日曆懸浮詳情卡片 (Hover Tooltip / 觸控 Popover)
         // ==========================================
-        function showCalendarTooltip(e, dateISO, holidayName, plans) {
+        let currentTooltipDateISO = null;
+        let lastCalendarTouchTime = 0;
+        let calendarTouchStartPos = null;
+        let calendarTooltipListenersBound = false;
+
+        function isCalendarTouchInteraction() {
+            return (Date.now() - lastCalendarTouchTime < 800) ||
+                   window.matchMedia('(hover: none), (pointer: coarse)').matches;
+        }
+
+        function ensureCalendarTooltipGlobalListeners() {
+            if (calendarTooltipListenersBound) return;
+            calendarTooltipListenersBound = true;
+
+            document.addEventListener('touchstart', (ev) => {
+                lastCalendarTouchTime = Date.now();
+                if (ev.touches && ev.touches[0]) {
+                    calendarTouchStartPos = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+                }
+                const tooltip = document.getElementById('calendarGlobalTooltip');
+                if (!tooltip || !tooltip.classList.contains('active')) return;
+                if (!ev.target.closest('#calendarGlobalTooltip') && !ev.target.closest('.calendar-cell[data-has-events="1"]')) {
+                    hideCalendarTooltip();
+                }
+            }, { passive: true });
+
+            document.addEventListener('touchmove', (ev) => {
+                const tooltip = document.getElementById('calendarGlobalTooltip');
+                if (!tooltip || !tooltip.classList.contains('active') || !calendarTouchStartPos) return;
+                if (ev.touches && ev.touches[0]) {
+                    const dx = Math.abs(ev.touches[0].clientX - calendarTouchStartPos.x);
+                    const dy = Math.abs(ev.touches[0].clientY - calendarTouchStartPos.y);
+                    if (dx > 10 || dy > 10) {
+                        hideCalendarTooltip();
+                    }
+                }
+            }, { passive: true });
+
+            document.addEventListener('click', (ev) => {
+                const tooltip = document.getElementById('calendarGlobalTooltip');
+                if (!tooltip || !tooltip.classList.contains('active')) return;
+                if (!ev.target.closest('#calendarGlobalTooltip') && !ev.target.closest('.calendar-cell[data-has-events="1"]')) {
+                    hideCalendarTooltip();
+                }
+            });
+
+            window.addEventListener('scroll', () => {
+                hideCalendarTooltip();
+            }, { passive: true });
+        }
+
+        function showCalendarTooltip(e, dateISO, holidayName, plans, anchorEl) {
+            ensureCalendarTooltipGlobalListeners();
             let tooltip = document.getElementById('calendarGlobalTooltip');
             if (!tooltip) {
                 tooltip = document.createElement('div');
                 tooltip.id = 'calendarGlobalTooltip';
                 tooltip.className = 'calendar-tooltip';
+                tooltip.addEventListener('touchend', (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    hideCalendarTooltip();
+                }, { passive: false });
+                tooltip.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    hideCalendarTooltip();
+                });
                 document.body.appendChild(tooltip);
             }
 
@@ -4291,17 +4377,21 @@ function toggleDateSort() {
             tooltip.innerHTML = `
                 <div class="calendar-tooltip-header">
                     <span><i class="fa-regular fa-calendar-check"></i> ${dateISO} (週${dayOfWeekStr})</span>
-                    <span style="font-size: 0.70rem; color: rgba(255, 255, 255, 0.75); font-weight: 600;">${rightBadgeText}</span>
+                    <span style="display: inline-flex; align-items: center; font-size: 0.70rem; color: rgba(255, 255, 255, 0.75); font-weight: 600;">
+                        ${rightBadgeText}
+                        <span class="calendar-tooltip-close" aria-label="關閉">✕</span>
+                    </span>
                 </div>
                 <div>${itemsHTML}</div>
-                ${hasUserPlans ? `<div style="margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.18); font-size: 0.68rem; color: rgba(255,255,255,0.72); text-align: right;">💡 按住可拖曳改期、點擊可編輯</div>` : ''}
+                ${hasUserPlans ? `<div style="margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.18); font-size: 0.68rem; color: rgba(255,255,255,0.72); text-align: right;">💡 按住可拖曳改期、點擊標籤可編輯</div>` : ''}
             `;
 
+            currentTooltipDateISO = dateISO;
             tooltip.classList.add('active');
-            positionCalendarTooltip(e);
+            positionCalendarTooltip(e, anchorEl);
         }
 
-        function positionCalendarTooltip(e) {
+        function positionCalendarTooltip(e, anchorEl) {
             const tooltip = document.getElementById('calendarGlobalTooltip');
             if (!tooltip || !tooltip.classList.contains('active')) return;
 
@@ -4309,14 +4399,23 @@ function toggleDateSort() {
             const tooltipW = tooltip.offsetWidth || 260;
             const tooltipH = tooltip.offsetHeight || 120;
 
-            let left = e.clientX + 14;
-            let top = e.clientY + 14;
+            const clientX = (e && typeof e.clientX === 'number') ? e.clientX
+                : (e && e.touches && e.touches[0]) ? e.touches[0].clientX
+                : (e && e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX
+                : (anchorEl ? anchorEl.getBoundingClientRect().left + anchorEl.offsetWidth / 2 : window.innerWidth / 2);
+            const clientY = (e && typeof e.clientY === 'number') ? e.clientY
+                : (e && e.touches && e.touches[0]) ? e.touches[0].clientY
+                : (e && e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY
+                : (anchorEl ? anchorEl.getBoundingClientRect().bottom : window.innerHeight / 2);
+
+            let left = clientX + 14;
+            let top = clientY + 14;
 
             if (left + tooltipW > window.innerWidth - padding) {
-                left = e.clientX - tooltipW - 12;
+                left = clientX - tooltipW - 12;
             }
             if (top + tooltipH > window.innerHeight - padding) {
-                top = e.clientY - tooltipH - 12;
+                top = clientY - tooltipH - 12;
             }
 
             tooltip.style.left = `${Math.max(padding, left)}px`;
@@ -4324,6 +4423,7 @@ function toggleDateSort() {
         }
 
         function hideCalendarTooltip() {
+            currentTooltipDateISO = null;
             const tooltip = document.getElementById('calendarGlobalTooltip');
             if (tooltip) {
                 tooltip.classList.remove('active');
@@ -4331,6 +4431,8 @@ function toggleDateSort() {
         }
 
         function renderCalendar() {
+            ensureCalendarTooltipGlobalListeners();
+            hideCalendarTooltip();
             const container = document.getElementById('calendar-days-container');
             if (!container) return;
             container.innerHTML = '';
@@ -4444,11 +4546,28 @@ function toggleDateSort() {
                 // 超出內容以 wrap 容器包裹，overflow: hidden 截斷
                 cell.innerHTML = dateHeaderHTML + `<div class="calendar-events-wrap">${eventsHTML}</div>`;
 
-                // 綁定 Hover 顯示完整資訊
+                // 綁定 Hover (桌面滑鼠) 與 Tap Toggle (手機觸控) 顯示/關閉完整資訊
                 if (totalEvents > 0) {
-                    cell.onmouseenter = (e) => showCalendarTooltip(e, dateISO, holidayName, dayPlans);
-                    cell.onmousemove = (e) => positionCalendarTooltip(e);
-                    cell.onmouseleave = () => hideCalendarTooltip();
+                    cell.dataset.hasEvents = '1';
+                    cell.onmouseenter = (e) => {
+                        if (!isCalendarTouchInteraction()) showCalendarTooltip(e, dateISO, holidayName, dayPlans, cell);
+                    };
+                    cell.onmousemove = (e) => {
+                        if (!isCalendarTouchInteraction()) positionCalendarTooltip(e, cell);
+                    };
+                    cell.onmouseleave = () => {
+                        if (!isCalendarTouchInteraction()) hideCalendarTooltip();
+                    };
+                    cell.onclick = (e) => {
+                        if (isCalendarTouchInteraction()) {
+                            const tooltip = document.getElementById('calendarGlobalTooltip');
+                            if (tooltip && tooltip.classList.contains('active') && currentTooltipDateISO === dateISO) {
+                                hideCalendarTooltip();
+                            } else {
+                                showCalendarTooltip(e, dateISO, holidayName, dayPlans, cell);
+                            }
+                        }
+                    };
                 }
 
                 container.appendChild(cell);
@@ -4660,6 +4779,7 @@ function toggleDateSort() {
         }
 
         function openEditLeaveModal(planId) {
+            hideCalendarTooltip();
             try {
                 const plan = appState.leavePlans.find(p => p.id === planId);
                 if (!plan) return;
@@ -5942,7 +6062,7 @@ function toggleDateSort() {
 
 
         // ==========================================
-        // iPhone 行事曆連動 & 休假自動關鬧鐘捷徑中心核心引擎 (V2.1.1)
+        // iPhone 行事曆連動 & 休假自動關鬧鐘捷徑中心核心引擎 (V2.1.2)
         // ==========================================
         // 本次彈窗中勾選準備匯出 .ics 的假勤 ID 集合（預設智慧過濾已匯出過的項目，避免重複！）
         let modalExportSelectedIds = new Set();
@@ -6355,7 +6475,7 @@ function toggleDateSort() {
             const lines = [
                 'BEGIN:VCALENDAR',
                 'VERSION:2.0',
-                'PRODID:-//Alice Attendance Planner//iOS Alarm Sync V2.1.1//TW',
+                'PRODID:-//Alice Attendance Planner//iOS Alarm Sync V2.1.2//TW',
                 'CALSCALE:GREGORIAN',
                 'METHOD:PUBLISH',
                 'X-WR-CALNAME:個人休假排程 (連動鬧鐘)',
@@ -6965,7 +7085,7 @@ function toggleDateSort() {
 
 
         // ==========================================
-        // 手機 ⇄ 電腦跨裝置 Firebase Firestore 即時雙向同步引擎 (V2.1.1)
+        // 手機 ⇄ 電腦跨裝置 Firebase Firestore 即時雙向同步引擎 (V2.1.2)
         // ==========================================
         const ATTENDANCE_FIREBASE_CONFIG = {
             apiKey: "AIzaSyBqKgK7zKjy4-t7dPeOFYp8jwmMMRXO95g",
