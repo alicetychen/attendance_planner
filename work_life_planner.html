@@ -1719,7 +1719,7 @@
         }
 
         /* ==========================================
-           iPhone 行事曆連動與自動關鬧鐘捷徑中心 (V2.1.2)
+           iPhone 行事曆連動與自動關鬧鐘捷徑中心 (V2.1.3)
            ========================================== */
         .cal-sync-badge {
             display: inline-flex;
@@ -1898,7 +1898,7 @@
 
 
         /* ==========================================
-           跨裝置 Firebase 即時雙向雲端同步徽章 (V2.1.2)
+           跨裝置 Firebase 即時雙向雲端同步徽章 (V2.1.3)
            ========================================== */
         .cloud-sync-pill {
             display: inline-flex;
@@ -1982,7 +1982,7 @@
                 <div>
                     <div class="brand-title" style="display: flex; align-items: center; flex-wrap: wrap; gap: 2px;">
                         <span>假勤管理與行事曆</span>
-                        <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 12px; margin-left: 4px;">V2.1.2</span>
+                        <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 12px; margin-left: 4px;">V2.1.3</span>
                         <span class="cloud-sync-pill syncing" id="cloudSyncStatusPill" onclick="openCloudSyncModal()" title="點擊管理手機與電腦跨裝置即時雲端同步">
                             <span class="dot"></span>
                             <span id="cloudSyncStatusText">連線雲端中...</span>
@@ -2347,11 +2347,11 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">開始日期</label>
-                            <input type="date" id="startDate" class="form-control" required onchange="handleDateRangeChange()">
+                            <input type="date" id="startDate" class="form-control" required onchange="handleDateRangeChange(true)">
                         </div>
                         <div class="form-group">
                             <label class="form-label">結束日期</label>
-                            <input type="date" id="endDate" class="form-control" required onchange="handleDateRangeChange()">
+                            <input type="date" id="endDate" class="form-control" required onchange="handleDateRangeChange(true)">
                         </div>
                     </div>
 
@@ -2874,7 +2874,7 @@
     </div>
 
 
-    <!-- Modal 5: iPhone 行事曆連動 & 自動關鬧鐘捷徑中心 (V2.1.2) -->
+    <!-- Modal 5: iPhone 行事曆連動 & 自動關鬧鐘捷徑中心 (V2.1.3) -->
     <div class="modal-backdrop" id="iosCalendarModal" onmousedown="handleBackdropMouseDown(event)" onclick="handleBackdropClick(event, 'iosCalendarModal')">
         <div class="modal-dialog" style="max-width: 660px;" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
             <div class="modal-header" style="background: linear-gradient(135deg, #2b3a4a, #44596e); color: white;">
@@ -3037,7 +3037,7 @@
     </div>
 
 
-    <!-- Modal 6: 手機 ⇄ 電腦跨裝置即時雲端同步中心 (V2.1.2) -->
+    <!-- Modal 6: 手機 ⇄ 電腦跨裝置即時雲端同步中心 (V2.1.3) -->
     <div class="modal-backdrop" id="cloudSyncModal" onmousedown="handleBackdropMouseDown(event)" onclick="handleBackdropClick(event, 'cloudSyncModal')">
         <div class="modal-dialog" style="max-width: 520px;" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
             <div class="modal-header" style="background: linear-gradient(135deg, #1f5c3e, #337a57); color: white;">
@@ -3223,8 +3223,8 @@
                 endTime: '18:00',
                 type: 'vacation',
                 notes: '中國重慶 / 地點：解放碑與朝天門 (扣除 4天 32小時)',
-                manualAdjustment: true,
-                manualHours: 32,
+                manualAdjustment: false,
+                manualHours: null,
                 completed: true
             },
             {
@@ -3262,8 +3262,8 @@
                 endTime: '18:00',
                 type: 'vacation',
                 notes: '特休排休 (下午半天 4 小時)',
-                manualAdjustment: true,
-                manualHours: 4,
+                manualAdjustment: false,
+                manualHours: null,
                 completed: false
             },
             {
@@ -3275,8 +3275,8 @@
                 endTime: '18:00',
                 type: 'vacation',
                 notes: '日本東京自由行 (預計請假 5天 40小時)',
-                manualAdjustment: true,
-                manualHours: 40,
+                manualAdjustment: false,
+                manualHours: null,
                 completed: false
             },
             {
@@ -3366,6 +3366,9 @@
             if (!appState.leavePlans || !Array.isArray(appState.leavePlans) || appState.leavePlans.length <= 5) {
                 appState.leavePlans = JSON.parse(JSON.stringify(PRESET_LEAVE_DATA));
             }
+
+            // 自動校準並清理因改期而殘留過時的舊手動時數鎖定
+            normalizeLeavePlansDeduction(appState.leavePlans);
 
             // 確保載入時依照開始日期由早到晚自動排序
             appState.leavePlans.sort((a, b) => {
@@ -3557,32 +3560,66 @@ function showToast(icon, title, text, timer = 1500) {
             return Math.min(8, Math.round(diff * 2) / 2);
         }
 
+        // 自動校準假勤扣除時數：清除與自動計算相同的多餘手動鎖定，並修復因縮短日期區間而超過實際工作天上限的殘留時數
+        function normalizeLeavePlansDeduction(plans) {
+            if (!Array.isArray(plans)) return { changed: false, fixedOverflow: false };
+            let changed = false;
+            let fixedOverflow = false;
+
+            plans.forEach(plan => {
+                if (!plan || !plan.manualAdjustment) return;
+                const calc = calculateLeaveDaysAndHours(plan.startDate, plan.endDate);
+                let autoHours = calc.hoursNeeded;
+                if (plan.startDate === plan.endDate && plan.startTime && plan.endTime && calc.actualWorkingDays > 0) {
+                    autoHours = calculateDurationHours(plan.startTime, plan.endTime);
+                }
+                const manHours = Number(plan.manualHours);
+
+                if (plan.manualHours === undefined || plan.manualHours === null || isNaN(manHours) || manHours === autoHours) {
+                    plan.manualAdjustment = false;
+                    plan.manualHours = null;
+                    changed = true;
+                    return;
+                }
+
+                if (calc.hoursNeeded > 0 && manHours > calc.hoursNeeded) {
+                    plan.manualAdjustment = false;
+                    plan.manualHours = null;
+                    changed = true;
+                    fixedOverflow = true;
+                }
+            });
+
+            return { changed, fixedOverflow };
+        }
+
         // 取得單筆假勤的實際扣除時數與天數 (支援時間區間與手動調整覆寫)
         function getPlanActualDeduction(plan) {
             const calc = calculateLeaveDaysAndHours(plan.startDate, plan.endDate);
+            let autoHours = calc.hoursNeeded;
+            let autoDays = calc.actualWorkingDays;
+            if (plan.startDate === plan.endDate && plan.startTime && plan.endTime && calc.actualWorkingDays > 0) {
+                autoHours = calculateDurationHours(plan.startTime, plan.endTime);
+                autoDays = Number((autoHours / 8).toFixed(2));
+            }
+
             if (plan.manualAdjustment && plan.manualHours !== undefined && plan.manualHours !== null && !isNaN(Number(plan.manualHours))) {
                 const hours = Number(plan.manualHours);
-                return {
-                    isManual: true,
-                    hours: hours,
-                    days: Number((hours / 8).toFixed(2)),
-                    calc: calc
-                };
+                // 防呆保護：若日期區間有工作天，但舊手動時數超過區間工作天總上限，自動採用標準工作天時數
+                if (!(calc.hoursNeeded > 0 && hours > calc.hoursNeeded) && hours !== autoHours) {
+                    return {
+                        isManual: true,
+                        hours: hours,
+                        days: Number((hours / 8).toFixed(2)),
+                        calc: calc
+                    };
+                }
             }
-            // 若為單日且有設定起訖時間，自動依據時間差換算
-            if (plan.startDate === plan.endDate && plan.startTime && plan.endTime && calc.actualWorkingDays > 0) {
-                const hours = calculateDurationHours(plan.startTime, plan.endTime);
-                return {
-                    isManual: false,
-                    hours: hours,
-                    days: Number((hours / 8).toFixed(2)),
-                    calc: calc
-                };
-            }
+
             return {
                 isManual: false,
-                hours: calc.hoursNeeded,
-                days: calc.actualWorkingDays,
+                hours: autoHours,
+                days: autoDays,
                 calc: calc
             };
         }
@@ -3634,8 +3671,9 @@ function showToast(icon, title, text, timer = 1500) {
                 cur.setDate(cur.getDate() + 1);
             }
             
-            if (plan.manualAdjustment && plan.manualHours !== undefined && plan.manualHours !== null && totalWorkDaysInSpan > 0) {
-                const manualDays = Number(plan.manualHours) / 8;
+            const deduct = getPlanActualDeduction(plan);
+            if (deduct.isManual && totalWorkDaysInSpan > 0) {
+                const manualDays = Number(deduct.hours) / 8;
                 return Number(((daysInMonth / totalWorkDaysInSpan) * manualDays).toFixed(2));
             }
             return daysInMonth;
@@ -4090,7 +4128,9 @@ function toggleDateSort() {
                         ${(plan.startTime && plan.endTime) ? `<div style="font-size: 0.69rem; color: var(--text-muted); margin-top: 2px;"><i class="fa-regular fa-clock"></i> ${plan.startTime} ~ ${plan.endTime}</div>` : ''}
                     </td>
                     <td>${typeBadge}</td>
-                    <td style="white-space: nowrap;"><strong style="color: var(--primary); font-size: 0.8rem;">${deduct.days}天 (${deduct.hours}h)</strong></td>
+                    <td style="white-space: nowrap;">
+                        <strong style="color: var(--primary); font-size: 0.8rem;">${deduct.days}天 (${deduct.hours}h)</strong>${deduct.isManual ? `<span title="已啟用手動自訂扣除時數" style="font-size: 0.64rem; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; padding: 0 4px; border-radius: 4px; margin-left: 4px; font-weight: 700; vertical-align: middle;">手動</span>` : ''}
+                    </td>
                     <td style="text-align: right; white-space: nowrap;">
                         <div style="display: inline-flex; gap: 4px;">
                             <button type="button" class="btn btn-secondary" style="padding: 2px 6px; font-size: 0.72rem;" onclick="event.stopPropagation(); openEditLeaveModal('${plan.id}')" title="編輯此筆假勤">
@@ -4201,6 +4241,7 @@ function toggleDateSort() {
 
             const oldStartDate = plan.startDate;
             const oldEndDate = plan.endDate;
+            const oldCalc = calculateLeaveDaysAndHours(oldStartDate, oldEndDate);
 
             if (!oldStartDate || !oldEndDate || oldStartDate === oldEndDate) {
                 // 單日假勤直接調整為目標日期
@@ -4230,6 +4271,14 @@ function toggleDateSort() {
 
                 plan.startDate = formatYMD(newStart);
                 plan.endDate = formatYMD(newEnd);
+            }
+
+            const newCalc = calculateLeaveDaysAndHours(plan.startDate, plan.endDate);
+            if (plan.manualAdjustment) {
+                if (newCalc.hoursNeeded !== oldCalc.hoursNeeded || (newCalc.hoursNeeded > 0 && Number(plan.manualHours) > newCalc.hoursNeeded)) {
+                    plan.manualAdjustment = false;
+                    plan.manualHours = null;
+                }
             }
 
             // 同步旅行行程連動日期 (若存在)
@@ -4646,19 +4695,29 @@ function toggleDateSort() {
                 sH.value = '12'; sM.value = '00';
                 eH.value = '16'; eM.value = '00';
             }
-            handleDateRangeChange();
+            handleDateRangeChange(true);
         }
 
         // 時間下拉選單變更事件
         function handleTimeChange() {
-            handleDateRangeChange();
+            handleDateRangeChange(true);
         }
 
         // 當排假視窗中的開始或結束日期變動時，即時觸發區間分析
-        function handleDateRangeChange() {
+        // userChangedSchedule = true 代表使用者主動變更了日期或時間，自動解除舊的手動時數鎖定以同步新區間
+        function handleDateRangeChange(userChangedSchedule = false) {
             const startEl = document.getElementById('startDate');
             const endEl = document.getElementById('endDate');
             if (!startEl || !endEl) return;
+
+            if (userChangedSchedule) {
+                const manualChk = document.getElementById('enableManualAdjustment');
+                if (manualChk && manualChk.checked) {
+                    manualChk.checked = false;
+                    const container = document.getElementById('manualInputContainer');
+                    if (container) container.style.display = 'none';
+                }
+            }
 
             const startVal = startEl.value;
             let endVal = endEl.value;
@@ -4719,12 +4778,21 @@ function toggleDateSort() {
             if (enabled) {
                 const curHours = document.getElementById('manualDeductHours').value;
                 if (!curHours) {
+                    handleDateRangeChange(false);
                     const startVal = document.getElementById('startDate').value;
                     const endVal = document.getElementById('endDate').value;
                     const calc = calculateLeaveDaysAndHours(startVal, endVal);
-                    document.getElementById('manualDeductHours').value = calc.hoursNeeded;
-                    updateManualDaysPreview(calc.hoursNeeded);
+                    let suggestedHours = calc.hoursNeeded;
+                    if (startVal === endVal && calc.actualWorkingDays > 0) {
+                        const sTime = `${document.getElementById('startHour')?.value || '09'}:${document.getElementById('startMinute')?.value || '00'}`;
+                        const eTime = `${document.getElementById('endHour')?.value || '18'}:${document.getElementById('endMinute')?.value || '00'}`;
+                        suggestedHours = calculateDurationHours(sTime, eTime);
+                    }
+                    document.getElementById('manualDeductHours').value = suggestedHours;
+                    updateManualDaysPreview(suggestedHours);
                 }
+            } else {
+                handleDateRangeChange(false);
             }
         }
 
@@ -4801,17 +4869,19 @@ function toggleDateSort() {
                 if (document.getElementById('endHour')) document.getElementById('endHour').value = eParts[0] || '18';
                 if (document.getElementById('endMinute')) document.getElementById('endMinute').value = eParts[1] || '00';
 
-                handleDateRangeChange();
+                document.getElementById('enableManualAdjustment').checked = false;
+                handleDateRangeChange(false);
 
                 if (document.getElementById('leaveCalendarConfirmed')) {
                     document.getElementById('leaveCalendarConfirmed').checked = isPlanCalendarConfirmed(plan);
                 }
-                const isManual = !!plan.manualAdjustment;
+                const deduct = getPlanActualDeduction(plan);
+                const isManual = deduct.isManual;
                 document.getElementById('enableManualAdjustment').checked = isManual;
                 toggleManualAdjustment(isManual);
-                if (isManual && plan.manualHours !== undefined) {
-                    document.getElementById('manualDeductHours').value = plan.manualHours;
-                    updateManualDaysPreview(plan.manualHours);
+                if (isManual) {
+                    document.getElementById('manualDeductHours').value = deduct.hours;
+                    updateManualDaysPreview(deduct.hours);
                 }
 
                 const modalTitle = document.getElementById('modalTitle');
@@ -4847,8 +4917,16 @@ function toggleDateSort() {
             const startTime = `${sH}:${sM}`;
             const endTime = `${eH}:${eM}`;
 
-            const isManual = document.getElementById('enableManualAdjustment').checked;
-            const manualHours = isManual ? Number(document.getElementById('manualDeductHours').value) : null;
+            const rawIsManual = document.getElementById('enableManualAdjustment').checked;
+            const rawManualHours = rawIsManual ? Number(document.getElementById('manualDeductHours').value) : null;
+            const calc = calculateLeaveDaysAndHours(startDate, endDate);
+            let autoSuggestedHours = calc.hoursNeeded;
+            if (startDate === endDate && calc.actualWorkingDays > 0) {
+                autoSuggestedHours = calculateDurationHours(startTime, endTime);
+            }
+            // 若手動填寫之時數與系統自動計算一致，自動存為標準動態計算模式，避免日後修改日期時被舊時數鎖死
+            const isManual = !!(rawIsManual && rawManualHours !== null && !isNaN(rawManualHours) && rawManualHours !== autoSuggestedHours);
+            const manualHours = isManual ? rawManualHours : null;
             const calendarConfirmed = document.getElementById('leaveCalendarConfirmed') ? !!document.getElementById('leaveCalendarConfirmed').checked : false;
 
             if (leaveId) {
@@ -6062,7 +6140,7 @@ function toggleDateSort() {
 
 
         // ==========================================
-        // iPhone 行事曆連動 & 休假自動關鬧鐘捷徑中心核心引擎 (V2.1.2)
+        // iPhone 行事曆連動 & 休假自動關鬧鐘捷徑中心核心引擎 (V2.1.3)
         // ==========================================
         // 本次彈窗中勾選準備匯出 .ics 的假勤 ID 集合（預設智慧過濾已匯出過的項目，避免重複！）
         let modalExportSelectedIds = new Set();
@@ -6475,7 +6553,7 @@ function toggleDateSort() {
             const lines = [
                 'BEGIN:VCALENDAR',
                 'VERSION:2.0',
-                'PRODID:-//Alice Attendance Planner//iOS Alarm Sync V2.1.2//TW',
+                'PRODID:-//Alice Attendance Planner//iOS Alarm Sync V2.1.3//TW',
                 'CALSCALE:GREGORIAN',
                 'METHOD:PUBLISH',
                 'X-WR-CALNAME:個人休假排程 (連動鬧鐘)',
@@ -7085,7 +7163,7 @@ function toggleDateSort() {
 
 
         // ==========================================
-        // 手機 ⇄ 電腦跨裝置 Firebase Firestore 即時雙向同步引擎 (V2.1.2)
+        // 手機 ⇄ 電腦跨裝置 Firebase Firestore 即時雙向同步引擎 (V2.1.3)
         // ==========================================
         const ATTENDANCE_FIREBASE_CONFIG = {
             apiKey: "AIzaSyBqKgK7zKjy4-t7dPeOFYp8jwmMMRXO95g",
@@ -7205,6 +7283,8 @@ function toggleDateSort() {
             const incoming = data.attendanceState;
             if (!incoming.leavePlans || !Array.isArray(incoming.leavePlans)) return false;
 
+            const normResult = normalizeLeavePlansDeduction(incoming.leavePlans);
+
             isApplyingCloudSnapshot = true;
             try {
                 const keepUnit = appState.unit;
@@ -7219,6 +7299,10 @@ function toggleDateSort() {
                 }
             } finally {
                 isApplyingCloudSnapshot = false;
+            }
+
+            if (normResult.fixedOverflow && typeof schedulePushToCloud === 'function') {
+                schedulePushToCloud(true);
             }
             return true;
         }
